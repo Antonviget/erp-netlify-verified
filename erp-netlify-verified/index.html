@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Asseco ERP (demo)</title>
+  <style>
+    body{font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Arial;margin:0;background:#0b1220;color:#e7eaf3}
+    header{display:flex;justify-content:space-between;align-items:center;background:#0e1630;padding:12px 20px;border-bottom:1px solid #1f2b4a}
+    h1{margin:0;font-size:18px}
+    .wrap{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 58px)}
+    nav{background:#0e1630;border-right:1px solid #1f2b4a;padding:8px 10px}
+    nav a{display:block;padding:8px 10px;border-radius:8px;color:#cfd6e6;text-decoration:none}
+    nav a.active, nav a:hover{background:#132046;color:#fff}
+    main{padding:16px}
+    .card{background:#0e1630;border:1px solid #1f2b4a;border-radius:12px;padding:16px;margin-bottom:16px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px 10px;border-bottom:1px solid #1f2b4a;font-size:14px}
+    th{color:#9fb0d6;text-align:left}
+    .btn{background:#223057;border:1px solid #2e4378;color:#fff;padding:6px 10px;border-radius:8px;cursor:pointer}
+    .btn.primary{background:#1f6feb;border-color:#1f6feb}
+    .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#1e2a4a;color:#cfd6e6;border:1px solid #2f447a;font-size:12px}
+    .danger{background:#7a1f2f;border-color:#a42e3f}
+    .grid{display:grid;gap:12px}
+    .cols-2{grid-template-columns:1fr 1fr}
+    .statusbar{display:flex;gap:8px;align-items:center}
+    .row-actions{display:flex;gap:8px}
+    .hidden{display:none}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
+    .modal{width:min(720px,95vw);background:#0e1630;border:1px solid #1f2b4a;border-radius:12px;overflow:hidden}
+    .modal>header{padding:12px 16px;border-bottom:1px solid #1f2b4a}
+    .modal .body{padding:16px}
+    .form-grid{display:grid;grid-template-columns:repeat(2, 1fr);gap:12px}
+    input,select,textarea{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #2e4378;background:#0b1220;color:#e7eaf3}
+  </style>
+  <script defer src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Asseco ERP (demo)</h1>
+    <div id="apiStatus" class="statusbar"></div>
+  </header>
+  <div class="wrap">
+    <nav>
+      <a href="#dashboard" data-route class="active">Pulpit</a>
+      <a href="#sales" data-route>Sprzedaż</a>
+      <a href="#purchases" data-route>Zakupy</a>
+      <a href="#production" data-route>Produkcja</a>
+      <a href="#inventory" data-route>Magazyn</a>
+      <a href="#finance" data-route>Finanse</a>
+      <a href="#audit" data-route>Audit</a>
+      <a href="#workflow" data-route>Workflow</a>
+      <a href="#cfg" data-route>Konfiguracja</a>
+    </nav>
+    <main id="view">
+      <div class="route" id="dashboard">
+        <div class="card"><h3>Witaj</h3><p>To demo ERP działa w przeglądarce i łączy się z Netlify Functions.</p></div>
+      </div>
+      <div class="route hidden" id="sales">
+        <div class="card">
+          <div class="statusbar"><h3 style="margin:0">Zamówienia sprzedaży</h3><button class="btn primary" id="btnAddSO">Dodaj</button></div>
+          <table id="tbl-so"><thead><tr><th>ID</th><th>Klient</th><th>Data</th><th>Wartość</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="route hidden" id="purchases">
+        <div class="card">
+          <div class="statusbar"><h3 style="margin:0">Zamówienia zakupu</h3><button class="btn primary" id="btnAddPO">Dodaj</button></div>
+          <table id="tbl-po"><thead><tr><th>ID</th><th>Dostawca</th><th>ETA</th><th>Wartość</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="route hidden" id="production">
+        <div class="card">
+          <div class="statusbar"><h3 style="margin:0">Zlecenia produkcyjne</h3><button class="btn primary" id="btnAddMO">Dodaj</button></div>
+          <table id="tbl-mo"><thead><tr><th>ID</th><th>SKU</th><th>Plan</th><th>Wykonano</th><th>Linia</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="route hidden" id="inventory">
+        <div class="card">
+          <div class="statusbar"><h3 style="margin:0">Stany magazynowe</h3></div>
+          <table id="tbl-stock"><thead><tr><th>SKU</th><th>Nazwa</th><th>Na stanie</th><th>Zarezerw.</th><th>Lokacja</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="route hidden" id="finance">
+        <div class="card">
+          <h3>Faktury sprzedaży</h3>
+          <table id="tbl-inv-out"><thead><tr><th>FV</th><th>Kontrahent</th><th>Data</th><th>Kwota</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="card">
+          <h3>Faktury zakupu</h3>
+          <table id="tbl-inv-in"><thead><tr><th>FV</th><th>Kontrahent</th><th>Data</th><th>Kwota</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="route hidden" id="audit">
+        <div class="card">
+          <div class="statusbar"><h3 style="margin:0">Audit</h3><button class="btn" id="auditExport">Eksport CSV</button></div>
+          <table id="tbl-audit"><thead><tr><th>Data</th><th>Użytkownik</th><th>Rola</th><th>Akcja</th><th>Encja</th><th>ID</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="route hidden" id="workflow">
+        <div class="card"><h3>Workflow (przykład)</h3><p>Akceptacje przez role: Sales, Planner, Production, Finance, Admin...</p></div>
+      </div>
+      <div class="route hidden" id="cfg">
+        <div class="card"><h3>Konfiguracja</h3><div class="form-grid">
+          <div><label>IBAN</label><input id="cfg-iban" placeholder="PL..."></div>
+          <div><label>Warunki płatności</label><input id="cfg-terms" placeholder="przelew 14 dni"></div>
+        </div><div class="statusbar"><button class="btn primary" id="saveCfg">Zapisz</button></div></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal add simple -->
+  <div class="modal-backdrop hidden" id="modal-add">
+    <div class="modal">
+      <header><h3 id="add-title">Dodaj</h3></header>
+      <div class="body">
+        <div class="form-grid" id="add-form"></div>
+      </div>
+      <header><div class="statusbar"><button class="btn" data-close>Anuluj</button><button class="btn primary" id="add-save">Zapisz</button></div></header>
+    </div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+function show(id){ document.querySelectorAll('.route').forEach(e=>e.classList.add('hidden')); $('#'+id).classList.remove('hidden'); document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active', a.getAttribute('href')==='#'+id)); }
+window.addEventListener('hashchange', ()=> show((location.hash||'#dashboard').substring(1)));
+show((location.hash||'#dashboard').substring(1));
+
+// ===== API helper with fallback to Functions =====
+const API_BASES = ['/api','/.netlify/functions/api'];
+async function apiFetch(url, options={}){
+  const s = JSON.parse(localStorage.getItem('SESSION')||'{"roles":["Viewer"],"user":"demo"}');
+  const headers = Object.assign({'Content-Type':'application/json'}, options.headers||{});
+  if(s.roles) headers['X-Roles'] = s.roles.join(',');
+  let res, lastErr;
+  for(const base of API_BASES){
+    const full = url.startsWith('/api') ? (base + url.replace(/^\/api/, '')) : url;
+    try{
+      res = await fetch(full, Object.assign({}, options, { headers }));
+      if(res.ok || res.status < 500) return res;
+    }catch(e){ lastErr = e; }
+  }
+  if(res) return res;
+  throw lastErr || new Error('API unreachable');
+}
+
+async function pingApi(){
+  try{ const r = await apiFetch('/api/health'); if(r.ok){ $('#apiStatus').innerHTML = '<span class="tag">API: OK</span>'; return; } }catch(_){}
+  $('#apiStatus').innerHTML = '<span class="tag danger">API: BRAK</span>';
+}
+setTimeout(pingApi, 300);
+
+// ===== LOADERS =====
+async function loadSO(){ const a = await (await apiFetch('/api/sales/orders')).json(); $('#tbl-so tbody').innerHTML = a.map(s=>`<tr><td>${s.id}</td><td>${s.customerId||''}</td><td>${s.date||''}</td><td>${(s.totalNet||0).toFixed(2)}</td><td>${s.status||''}</td><td class="row-actions"><button class="btn" data-act="DEL" data-ent="so">Usuń</button></td></tr>`).join(''); }
+async function loadPO(){ const a = await (await apiFetch('/api/purchases/orders')).json(); $('#tbl-po tbody').innerHTML = a.map(p=>`<tr><td>${p.id}</td><td>${p.supplierId||''}</td><td>${p.eta||''}</td><td>${(p.totalNet||0).toFixed(2)}</td><td>${p.status||''}</td><td class="row-actions"><button class="btn" data-act="DEL" data-ent="po">Usuń</button></td></tr>`).join(''); }
+async function loadMO(){ const a = await (await apiFetch('/api/production/mo')).json(); $('#tbl-mo tbody').innerHTML = a.map(m=>`<tr><td>${m.id}</td><td>${m.sku}</td><td>${m.planQty}</td><td>${m.doneQty}</td><td>${m.line||''}</td><td>${m.status||''}</td><td class="row-actions"><button class="btn" data-act="DEL" data-ent="mo">Usuń</button></td></tr>`).join(''); }
+async function loadST(){ const a = await (await apiFetch('/api/inventory')).json(); $('#tbl-stock tbody').innerHTML = a.map(s=>`<tr><td>${s.sku}</td><td>${s.name||''}</td><td>${s.qtyOnHand}</td><td>${s.qtyReserved}</td><td>${s.loc||''}</td></tr>`).join(''); }
+async function loadINV(){ const s = await (await apiFetch('/api/finance/invoices/sales')).json(); $('#tbl-inv-out tbody').innerHTML = s.map(i=>`<tr><td>${i.id}</td><td>${i.counterpart||''}</td><td>${i.date||''}</td><td>${(i.amount||0).toFixed(2)}</td><td>${i.status||''}</td><td class="row-actions"><button class="btn" data-act="PDF" data-ent="inv">${'PDF'}</button></td></tr>`).join(''); const p = await (await apiFetch('/api/finance/invoices/purchases')).json(); $('#tbl-inv-in tbody').innerHTML = p.map(i=>`<tr><td>${i.id}</td><td>${i.counterpart||''}</td><td>${i.date||''}</td><td>${(i.amount||0).toFixed(2)}</td><td>${i.status||''}</td><td class="row-actions"><button class="btn" data-act="PDF" data-ent="inv">${'PDF'}</button></td></tr>`).join(''); }
+async function loadAUD(){ const a = await (await apiFetch('/api/audit')).json(); $('#tbl-audit tbody').innerHTML = a.map(x=>`<tr><td>${x.ts}</td><td>${x.user}</td><td>${(x.roles||[]).join(';')}</td><td>${x.action}</td><td>${x.entity}</td><td>${x.id||''}</td></tr>`).join(''); }
+async function loadCFG(){ const p = await (await apiFetch('/api/config/payments')).json().catch(_=>({})); $('#cfg-iban').value = p.iban||''; $('#cfg-terms').value = p.terms||''; }
+
+function refreshAll(){ loadSO(); loadPO(); loadMO(); loadST(); loadINV(); loadAUD(); loadCFG(); }
+refreshAll();
+
+// ===== simple add modals =====
+const Templates = {
+  so: [{k:'customerId',n:'Klient'},{k:'date',n:'Data'},{k:'totalNet',n:'Wartość',t:'number'}],
+  po: [{k:'supplierId',n:'Dostawca'},{k:'eta',n:'ETA'},{k:'totalNet',n:'Wartość',t:'number'}],
+  mo: [{k:'sku',n:'SKU'},{k:'planQty',n:'Plan',t:'number'},{k:'line',n:'Linia'}]
+};
+function openAdd(ent, title){
+  $('#add-title').textContent = title;
+  const grid = $('#add-form'); grid.innerHTML='';
+  for(const f of Templates[ent]){
+    const el = document.createElement('div');
+    el.innerHTML = `<label>${f.n}</label><input ${f.t?'type="'+f.t+'"':''} id="add-${f.k}">`;
+    grid.appendChild(el);
+  }
+  $('#modal-add').classList.remove('hidden'); 
+  $('#add-save').onclick = async ()=>{
+    const body = {};
+    for(const f of Templates[ent]) body[f.k] = (f.t==='number')? Number($('#add-'+f.k).value||0) : $('#add-'+f.k).value;
+    if(ent==='so') await apiFetch('/api/sales/orders', { method:'POST', body: JSON.stringify({ ...body, status:'Nowe', currency:'PLN', lines:[{sku:'A-100',qty:1,price:Number(body.totalNet||0)}] }) });
+    if(ent==='po') await apiFetch('/api/purchases/orders', { method:'POST', body: JSON.stringify({ ...body, status:'Nowe', currency:'PLN', lines:[{sku:'A-100',qty:10,price:Number((body.totalNet||0)/10)}] }) });
+    if(ent==='mo') await apiFetch('/api/production/mo', { method:'POST', body: JSON.stringify({ ...body, doneQty:0, status:'Plan' }) });
+    refreshAll(); $('#modal-add').classList.add('hidden');
+  };
+}
+document.body.addEventListener('click', e=>{ if(e.target.matches('[data-close]')) e.target.closest('.modal-backdrop').classList.add('hidden'); });
+$('#btnAddSO').onclick = ()=> openAdd('so','Dodaj SO');
+$('#btnAddPO').onclick = ()=> openAdd('po','Dodaj PO');
+$('#btnAddMO').onclick = ()=> openAdd('mo','Dodaj MO');
+
+// table actions
+document.body.addEventListener('click', async (e)=>{
+  const b = e.target.closest('button[data-act]'); if(!b) return;
+  const tr = b.closest('tr'); const id = tr.children[0].textContent.trim();
+  if(b.dataset.act==='DEL'){
+    const ent = b.dataset.ent;
+    if(!confirm('Usunąć '+id+'?')) return;
+    const map = { so:'/api/sales/orders/', po:'/api/purchases/orders/', mo:'/api/production/mo/' };
+    await apiFetch(map[ent]+encodeURIComponent(id), { method:'DELETE' });
+    refreshAll();
+  }
+  if(b.dataset.act==='PDF'){
+    const res = await apiFetch('/api/documents/invoice/'+encodeURIComponent(id));
+    const blob = await res.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = id+'.pdf'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  }
+});
+document.getElementById('auditExport').onclick = async ()=>{
+  const res = await apiFetch('/api/audit'); const data = await res.json();
+  const csv = ['ts,user,roles,action,entity,id'].concat(data.map(d=>[d.ts,d.user,(d.roles||[]).join(';'),d.action,d.entity,d.id||''].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(','))).join('\n');
+  const a = document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download='audit.csv'; a.click();
+};
+document.getElementById('saveCfg').onclick = async ()=>{
+  await apiFetch('/api/config/payments', { method:'POST', body: JSON.stringify({ iban: $('#cfg-iban').value, terms: $('#cfg-terms').value }) });
+  alert('Zapisano');
+};
+</script>
+</body>
+</html>
